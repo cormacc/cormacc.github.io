@@ -1,0 +1,14 @@
+#+TITLE: Blog Tasks
+#+TODO: TODO(t) STARTED(s) WAITING(w) | DONE(d) CANCELLED(c)
+#+DEFAULT_PLAN_DIR: [[file:./design/log]]
+
+* Improvements
+** TODO [#A] Scaffold infrastructure for org-mode blog publication to GitHub Pages
+:PROPERTIES:
+:CUSTOM_ID: dbd86c6a-bdc8-4c5f-8c72-068739afdf4d
+:CREATED: [2026-05-09 Sat 22:50]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:50]
+:END:
+#+IMPORT: [[file:design/log/2026-05-09-org-blog-github-pages.org]]

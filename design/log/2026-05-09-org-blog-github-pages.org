@@ -1,0 +1,135 @@
+#+TITLE: Scaffold org-mode blog publication to GitHub Pages
+#+DATE: 2026-05-09 Sat
+#+PARENT: [[file:../../TASKS.org::#dbd86c6a-bdc8-4c5f-8c72-068739afdf4d][Scaffold infrastructure for org-mode blog publication to GitHub Pages]]
+#+STATUS: Draft
+#+TODO: TODO(t) STARTED(s) WAITING(w) | DONE(d) CANCELLED(c)
+
+* Summary
+Stand up a minimum-viable blog whose canonical sources are =.org= files in this repo and whose published artefact is a static site served by GitHub Pages. Authoring is in Emacs/org-mode; conversion is reproducible from CI without requiring a contributor's local Emacs config; deployment is a push-to-publish pipeline triggered from =master=. The first milestone is a single rendered post reachable at the project's GitHub Pages URL with site chrome (index, post page, RSS) good enough to keep extending without a rewrite.
+
+** Decisions
+- Toolchain :: TBD pending §Open questions; leading candidates are (a) =ox-publish= built-in to Emacs producing HTML directly, (b) Hugo + =ox-hugo= producing Markdown then static site, (c) =org-static-blog=. Decision recorded once §Open question OQ1 closes.
+- Hosting target :: GitHub Pages from a dedicated branch (=gh-pages=) populated by CI, so =master= stays source-only. Custom domain deferred.
+- Build environment :: GitHub Actions runner with pinned Emacs (and pinned Hugo if chosen) installed via setup actions. No reliance on the author's =~/.emacs.d=.
+- RSS / Atom feed :: required at v1 (table-stakes for a blog, cheap with all candidate toolchains).
+
+** Shipped
+- (filled in as plan tasks land)
+
+** Gotchas
+- (filled in as plan tasks land)
+
+** Validation
+- (filled in as plan tasks land)
+
+** Follow-ups
+- (filled in as plan tasks land)
+
+* Context
+** Goals
+- =.org= is the source of truth; no parallel Markdown copies maintained by hand.
+- Reproducible CI build — anyone with repo access can rebuild without bespoke local state.
+- Push-to-publish: merging to =master= updates the live site within minutes.
+- Sustainable defaults: RSS, permalinks stable across rebuilds, simple theming hooks.
+
+** Non-goals (v1)
+- Comments, analytics, search.
+- Multi-author workflows.
+- Custom domain / HTTPS-with-CNAME (Pages default URL is fine to start).
+- Tag taxonomies beyond a flat list.
+
+* Plan
+
+** TODO [#A] Decide toolchain (ox-publish vs ox-hugo vs org-static-blog)
+:PROPERTIES:
+:CUSTOM_ID: 8a9f7d2c-1b3e-4a5d-9c6f-2e7d1c4b8a90
+:CREATED: [2026-05-09 Sat 22:51]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:51]
+:END:
+Acceptance criteria:
+- One toolchain selected and recorded under §Summary > Decisions with rationale.
+- §Open questions OQ1 transitions to =DECIDED=.
+- Subsequent plan tasks (theme, CI, post template) are concrete enough to execute.
+
+** TODO [#A] Repository layout and authoring conventions
+:PROPERTIES:
+:CUSTOM_ID: 4c1e8b5a-7d92-4f3c-8e1a-6b9d2a7f4c33
+:CREATED: [2026-05-09 Sat 22:51]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:51]
+:END:
+Acceptance criteria:
+- Source directory for posts exists (e.g. =posts/= or =content/posts/=) with one example =.org= file.
+- Naming convention documented in =README.org= (slug, date prefix, required front-matter keywords).
+- =.gitignore= excludes the build output directory.
+
+** TODO [#A] Local build script
+:PROPERTIES:
+:CUSTOM_ID: 6f2a9d4b-3c1e-4a8d-9b7f-5e2c8d1b4a67
+:CREATED: [2026-05-09 Sat 22:51]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:51]
+:END:
+Acceptance criteria:
+- One-shot command (=make build= / =./build.sh= / =nix run .#build=) renders the site into a known output dir.
+- Runs from a clean checkout without depending on the author's =~/.emacs.d=.
+- Output verified by opening =index.html= locally and clicking through to the example post.
+
+** TODO [#A] Theme / minimal styling
+:PROPERTIES:
+:CUSTOM_ID: 2b8c5e1d-4a3f-4d9c-8e6b-7a1f3c9d2b48
+:CREATED: [2026-05-09 Sat 22:51]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:51]
+:END:
+Acceptance criteria:
+- Site has legible default typography, a header with site title, and a post list on the index.
+- Post pages render code blocks with syntax highlighting.
+- RSS/Atom feed link in =<head>= and on the index page.
+
+** TODO [#A] GitHub Actions deploy workflow
+:PROPERTIES:
+:CUSTOM_ID: 9d3a7b2c-5e1f-4b8a-9c4d-6e8f2a1b7c54
+:CREATED: [2026-05-09 Sat 22:51]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:51]
+:END:
+Acceptance criteria:
+- =.github/workflows/publish.yml= builds the site on push to =master= and on manual dispatch.
+- Pinned Emacs (and Hugo if chosen) versions; cache restored across runs.
+- Built artefact deployed to GitHub Pages (either via =peaceiris/actions-gh-pages= to =gh-pages= branch or the official =actions/deploy-pages= flow).
+- A successful run results in the example post being reachable at the Pages URL.
+
+** TODO [#B] First real post + README
+:PROPERTIES:
+:CUSTOM_ID: 7e1c4a9b-2d8f-4c3e-9a5b-1f6d8c2a4b91
+:CREATED: [2026-05-09 Sat 22:51]
+:END:
+:LOGBOOK:
+- Created [2026-05-09 Sat 22:51]
+:END:
+Acceptance criteria:
+- One non-placeholder post written and published.
+- =README.org= documents: how to add a post, how to build locally, how the deploy works, and the live URL.
+
+* Implementation
+
+* Open questions
+** OPEN OQ1: Which org → HTML toolchain?
+Trade-offs to weigh:
+- =ox-publish= (built-in): zero extra deps, full control over HTML; manual list-page / RSS plumbing.
+- Hugo + =ox-hugo=: mature theming, fast builds, RSS for free; adds Hugo + an =org → md= conversion step that loses some org features.
+- =org-static-blog=: purpose-built, single-file Emacs package; small ecosystem, fewer themes.
+Pick whichever optimises for *least bespoke code to maintain* given the v1 non-goals.
+
+** OPEN OQ2: Deploy via =gh-pages= branch action or =actions/deploy-pages=?
+Branch-action route is simpler to debug; native Pages action gives better provenance and avoids a long-lived build branch. Decide alongside OQ1 since some toolchains push opinions here.
+
+** OPEN OQ3: Do we want a Nix flake for the build environment?
+Optional. Pro: identical local + CI environment. Con: extra moving piece for a v1 blog. Defer unless local repro becomes painful.
