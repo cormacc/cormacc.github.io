@@ -1,0 +1,10 @@
+#+HUGO_BASE_DIR: ../../
+#+HUGO_SECTION: /
+#+EXPORT_FILE_NAME: about
+#+TITLE: About
+#+DATE: 2026-05-09
+#+OPTIONS: toc:nil num:nil
+
+About this site and its author. Replace this placeholder with your own bio.
+
+This site is written in [[https://orgmode.org/][org-mode]], converted to Markdown by [[https://ox-hugo.scripter.co/][ox-hugo]], and rendered by [[https://gohugo.io/][Hugo]] using the [[https://blowfish.page/][Blowfish]] theme. Sources live in =content-org/=; the published site lives at [[https://cormacc.github.io/]].

@@ -1,0 +1,8 @@
+#+HUGO_BASE_DIR: ../../
+#+HUGO_SECTION: /
+#+EXPORT_FILE_NAME: music
+#+TITLE: Music
+#+DATE: 2026-05-09
+#+OPTIONS: toc:nil num:nil
+
+Music page placeholder. Replace with recordings, projects, gig list, or whatever shape this section should take.

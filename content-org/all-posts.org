@@ -1,0 +1,42 @@
+#+HUGO_BASE_DIR: ../
+#+HUGO_SECTION: posts
+#+OPTIONS: toc:nil num:nil
+#+STARTUP: indent
+
+* All posts
+:PROPERTIES:
+:EXPORT_HUGO_SECTION: posts
+:END:
+This file holds the blog post stream. Each =**= subtree below becomes a Hugo post under =/posts/<slug>/=. Edit and add new subtrees here, then run =make build= (or push to publish).
+
+** Hello, world!
+:PROPERTIES:
+:EXPORT_FILE_NAME: hello-world
+:EXPORT_DATE: 2026-05-09
+:EXPORT_HUGO_LASTMOD: 2026-05-09
+:EXPORT_HUGO_DRAFT: false
+:EXPORT_HUGO_TAGS: meta org-mode
+:EXPORT_HUGO_CATEGORIES: meta
+:EXPORT_HUGO_SUMMARY: First post — proof that org-mode → Hugo via ox-hugo works end to end.
+:END:
+This is the first post on this blog, scaffolded automatically when the publishing pipeline was first set up.
+
+The source lives in [[file:all-posts.org][=content-org/all-posts.org=]] as an org subtree. On build, =ox-hugo= turns it into Markdown under =content/posts/hello-world/index.md= and Hugo renders it with the Blowfish theme.
+
+*** Code blocks via org-babel
+Source blocks are first-class. Here's a Python snippet with both source and result exported:
+
+#+BEGIN_SRC python :exports both :results output
+greeting = "hello from org-babel"
+print(greeting.upper())
+#+END_SRC
+
+#+RESULTS:
+: HELLO FROM ORG-BABEL
+
+Inline code like ~print()~ and =monospace= round-trip cleanly.
+
+*** What's next
+- Replace this post with something real.
+- Add more subtrees under =* All posts= for new posts.
+- See =README.org= at the repo root for the full authoring workflow.

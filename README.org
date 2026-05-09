@@ -1,0 +1,123 @@
+#+TITLE: cormacc.github.io
+#+OPTIONS: toc:2 num:nil
+
+Source for [[https://cormacc.github.io/]] — programming notes, projects, and music. Authored in [[https://orgmode.org/][org-mode]], converted to Markdown by [[https://ox-hugo.scripter.co/][ox-hugo]], rendered by [[https://gohugo.io/][Hugo]] using the [[https://blowfish.page/][Blowfish]] theme, and deployed to GitHub Pages by GitHub Actions.
+
+* Repository layout
+
+| Path                                | What it is                                                                |
+|-------------------------------------+---------------------------------------------------------------------------|
+| =content-org/=                      | *Source of truth.* Hand-authored org files.                               |
+| =content-org/all-posts.org=         | Blog stream. One =**= subtree per post.                                   |
+| =content-org/single-pages/about.org=| =/about/= page.                                                           |
+| =content-org/single-pages/music.org=| =/music/= page.                                                           |
+| =content/=                          | Generated Markdown — *do not edit by hand*. Regenerated on every build.   |
+| =public/=                           | Generated HTML — *do not edit by hand*. Regenerated on every build.       |
+| =config/_default/=                  | Hugo + Blowfish configuration (=hugo.toml=, =params.toml=, menus, etc.).  |
+| =themes/blowfish/=                  | Blowfish theme, pinned as a git submodule.                                |
+| =publish.el=                        | Emacs batch script that runs ox-hugo over =content-org/=.                 |
+| =Makefile=                          | =make build= / =make serve= / =make clean= shortcuts.                     |
+| =.github/workflows/publish.yml=     | CI workflow: build on push to =master=, deploy to GitHub Pages.           |
+| =TASKS.org=                         | Project task memory (org-tasks protocol).                                 |
+| =design/log/=                       | Change-records (proactive plans + retrospective notes).                   |
+
+* Local setup
+
+** Prerequisites
+
+- *Emacs* — 29 or newer. The publish script bootstraps =ox-hugo= into =./.elpa/= so it never touches your personal config.
+- *Hugo extended* — 0.123 or newer (Blowfish requirement). On macOS: =brew install hugo=.
+
+** First-time clone
+
+#+BEGIN_SRC sh
+git clone --recurse-submodules git@github.com:cormacc/cormacc.github.io.git
+cd cormacc.github.io
+make build
+#+END_SRC
+
+If you forgot =--recurse-submodules=, fetch the theme afterwards:
+
+#+BEGIN_SRC sh
+git submodule update --init --recursive
+#+END_SRC
+
+** Day-to-day
+
+| Command       | What it does                                                                  |
+|---------------+-------------------------------------------------------------------------------|
+| =make export= | Run ox-hugo over =content-org/=, writing Markdown into =content/=.            |
+| =make hugo=   | Render =content/= into =public/=.                                             |
+| =make build=  | =export= followed by =hugo= — the full publish pipeline.                      |
+| =make serve=  | =export=, then run =hugo server -D= with live reload at http://127.0.0.1:1313 |
+| =make clean=  | Remove generated =content/= and =public/=.                                    |
+
+* Authoring workflow
+
+** Adding a blog post
+
+1. Open =content-org/all-posts.org=.
+2. Add a new =**= subtree under =* All posts=. Copy the *Hello, world!* subtree as a template.
+3. Required subtree properties:
+   - =:EXPORT_FILE_NAME:= — the URL slug (becomes =/posts/<slug>/=).
+   - =:EXPORT_DATE:= — publish date.
+4. Optional subtree properties:
+   - =:EXPORT_HUGO_DRAFT:= — set to =true= to keep out of the published site (visible via =make serve= which passes =-D=).
+   - =:EXPORT_HUGO_TAGS:= — space-separated tags.
+   - =:EXPORT_HUGO_CATEGORIES:= — space-separated categories.
+   - =:EXPORT_HUGO_SUMMARY:= — short summary used on index/feed pages.
+5. Author the post body in org-mode. Code blocks (=#+BEGIN_SRC=) are rendered with syntax highlighting; =:exports both :results output= captures the org-babel evaluation.
+6. =make serve= to preview, then commit and push.
+
+** Adding a static page
+
+1. Add a new file under =content-org/single-pages/<slug>.org=.
+2. Required keywords at the top:
+   #+BEGIN_SRC org
+   ,#+HUGO_BASE_DIR: ../../
+   ,#+HUGO_SECTION: /
+   ,#+EXPORT_FILE_NAME: <slug>
+   ,#+TITLE: <Title>
+   ,#+DATE: <YYYY-MM-DD>
+   #+END_SRC
+3. Add a corresponding entry to =config/_default/menus.en.toml= if it should appear in the top nav.
+
+** Adding a new org-babel language
+
+Source blocks for new languages (e.g. =#+BEGIN_SRC clojure=) need their back-end loaded for evaluation. Edit =publish.el= and add the language to =org-babel-do-load-languages=.
+
+* Deployment
+
+Pushing to =master= triggers =.github/workflows/publish.yml=, which:
+
+1. Checks out the repo and the Blowfish submodule.
+2. Installs pinned Hugo (extended) and Emacs.
+3. Restores the cached =.elpa/= store, installing =ox-hugo= on cache miss.
+4. Runs =make export= followed by =hugo --minify --baseURL <pages-url>=.
+5. Uploads =public/= and deploys to GitHub Pages via =actions/deploy-pages=.
+
+** One-time GitHub repo setup
+
+In the repo settings:
+
+- *Pages* → *Source: GitHub Actions*
+- *Actions* → enable workflows if disabled by default
+- For a user site, the repo must be named =<your-username>.github.io=. Site is served at =https://<your-username>.github.io/=.
+
+* Updating the theme
+
+#+BEGIN_SRC sh
+cd themes/blowfish
+git fetch --tags
+git checkout v2.103.0   # or whichever tag
+cd ../..
+git add themes/blowfish
+git commit -m "chore: bump blowfish to v2.103.0"
+#+END_SRC
+
+* See also
+
+- [[file:TASKS.org][TASKS.org]] — open work for this site.
+- [[file:design/log/2026-05-09-org-blog-github-pages.org][Initial scaffolding change-record]] — why these tools were chosen.
+- [[https://blowfish.page/docs/][Blowfish docs]]
+- [[https://ox-hugo.scripter.co/doc/][ox-hugo docs]]

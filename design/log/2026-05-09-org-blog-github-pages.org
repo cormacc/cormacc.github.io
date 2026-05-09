@@ -1,111 +1,141 @@
 #+TITLE: Scaffold org-mode blog publication to GitHub Pages
 #+DATE: 2026-05-09 Sat
 #+PARENT: [[file:../../TASKS.org::#dbd86c6a-bdc8-4c5f-8c72-068739afdf4d][Scaffold infrastructure for org-mode blog publication to GitHub Pages]]
-#+STATUS: Draft
+#+STATUS: Active
 #+TODO: TODO(t) STARTED(s) WAITING(w) | DONE(d) CANCELLED(c)
 
 * Summary
 Stand up a minimum-viable blog whose canonical sources are =.org= files in this repo and whose published artefact is a static site served by GitHub Pages. Authoring is in Emacs/org-mode; conversion is reproducible from CI without requiring a contributor's local Emacs config; deployment is a push-to-publish pipeline triggered from =master=. The first milestone is a single rendered post reachable at the project's GitHub Pages URL with site chrome (index, post page, RSS) good enough to keep extending without a rewrite.
 
 ** Decisions
-- Toolchain :: TBD pending §Open questions; leading candidates are (a) =ox-publish= built-in to Emacs producing HTML directly, (b) Hugo + =ox-hugo= producing Markdown then static site, (c) =org-static-blog=. Decision recorded once §Open question OQ1 closes.
-- Hosting target :: GitHub Pages from a dedicated branch (=gh-pages=) populated by CI, so =master= stays source-only. Custom domain deferred.
-- Build environment :: GitHub Actions runner with pinned Emacs (and pinned Hugo if chosen) installed via setup actions. No reliance on the author's =~/.emacs.d=.
-- RSS / Atom feed :: required at v1 (table-stakes for a blog, cheap with all candidate toolchains).
+- Toolchain :: *Hugo + ox-hugo* with the *Blowfish* theme. Rationale: only candidate that delivers a modern theme ecosystem off-the-shelf and treats pages-vs-posts as a first-class concept (Hugo "sections"); ox-hugo's Markdown intermediate is a tolerable cost for a programming-topics blog.
+- Site type :: *user site* served at =https://cormacc.github.io/= from a repo named =cormacc.github.io=. =baseURL = "/"= in =hugo.toml=, overridden in CI by =actions/configure-pages=.
+- Hosting target :: GitHub Pages via the *modern Pages flow* (=actions/upload-pages-artifact= + =actions/deploy-pages=), not the legacy =gh-pages= branch.
+- Theme pinning :: =themes/blowfish= as a *git submodule* on the =main= branch (currently v2.102.0). Bump by checking out a tag in the submodule and committing the new SHA.
+- Build environment :: GitHub Actions runner with =purcell/setup-emacs@30.1= and =peaceiris/actions-hugo@latest extended=. =publish.el= bootstraps =ox-hugo= into a project-local =./.elpa/= store so neither contributor nor CI depends on a personal Emacs config.
+- Babel evaluation policy :: =org-export-use-babel nil= during export — existing =#+RESULTS:= blocks are taken verbatim. Authors evaluate (=C-c C-c=) interactively before committing. Keeps CI free of language toolchains and builds deterministic.
+- Org source layout :: =content-org/all-posts.org= holds the blog stream as one subtree per post (ox-hugo's recommended subtree-export workflow); =content-org/single-pages/<slug>.org= holds standalone pages.
+- RSS / Atom feed :: provided by Hugo automatically (=outputs.home = ["HTML", "RSS", "JSON"]=).
 
 ** Shipped
-- (filled in as plan tasks land)
+- =themes/blowfish= submodule pinned at v2.102.0.
+- =config/_default/{hugo,params,languages.en,menus.en,markup,module}.toml= customised from Blowfish defaults: site title, baseURL, top-nav (Posts / About / Music / Tags), code-copy buttons, recent-posts on profile homepage.
+- =content-org/all-posts.org= with a *Hello, world!* example post (subtree export, Python =org-babel= demo).
+- =content-org/single-pages/{about,music}.org= file-export placeholders.
+- =publish.el= — Emacs batch driver that bootstraps =ox-hugo= into =./.elpa/= and walks =content-org/=.
+- =Makefile= with =build= / =export= / =hugo= / =serve= / =clean= / =distclean= targets.
+- =.github/workflows/publish.yml= — build-then-deploy workflow on push to =master=.
+- =README.org= — layout, local setup, authoring workflow, deployment, theme bumping.
+- =.gitignore= updated for =public/=, =resources/=, =content/= (regenerated), =.elpa/=, =.hugo_build.lock=.
 
 ** Gotchas
-- (filled in as plan tasks land)
+- =content/= is *generated* (gitignored). Editing files there is wasted work — they get clobbered on every =make export=.
+- Blowfish requires *Hugo extended*. Plain =hugo= silently builds without SCSS compilation. =brew install hugo= on macOS gives extended by default; CI uses =extended: true= explicitly.
+- =:exports both :results output= source blocks need =org-export-use-babel nil= for the existing =#+RESULTS:= block to flow through unchanged. With the default (=t=), ox-hugo re-evaluates the block during export — in CI without a Python interpreter that produces no output, dropping the result entirely.
+- Page-bundle layout (=posts/<slug>/index.md=) is *not* used; ox-hugo writes flat =posts/<slug>.md=. Add =:EXPORT_HUGO_BUNDLE: <slug>= to a subtree only when a post needs co-located resources (images etc.).
+- Repo *must* be named =cormacc.github.io= for the user-site URL to work. The local working directory name (=blog/=) is irrelevant.
+- One-time GitHub setting required: *Settings → Pages → Source: GitHub Actions* (not "Deploy from a branch"). Workflow will fail until this is flipped.
 
 ** Validation
-- (filled in as plan tasks land)
+- =make export= clean run produces =content/about.md=, =content/music.md=, =content/posts/hello-world.md= with correct front-matter (title, date, tags, categories, author).
+- Code block in *Hello, world!* exports as a fenced =```python= block; the =#+RESULTS:= literal exports as a =```text= block.
+- Hugo render *not* validated locally (=hugo= not installed on this machine); first push to GitHub will exercise the build + deploy job.
 
 ** Follow-ups
-- (filled in as plan tasks land)
+- First push: confirm GitHub Pages is enabled with =Source: GitHub Actions=; watch the first workflow run; resolve any first-deploy issues that didn't surface locally.
+- Author the first real blog post (replaces the *Hello, world!* placeholder).
+- Decide whether to install Hugo locally or rely on CI for HTML render verification.
+- Consider switching some posts to the page-bundle layout when the first post needs co-located images.
 
 * Context
 ** Goals
-- =.org= is the source of truth; no parallel Markdown copies maintained by hand.
+- Mixed site: static pages (e.g. =/about=, =/music=) *and* a blog stream (mostly programming topics).
+- Authoring in org-mode with =org-babel= code blocks; full fidelity for source blocks (and ideally Babel results) on export.
+- Access to clean, modern themes for the published site (theme ecosystem matters; we don't want to hand-roll CSS to look current).
+- =.org= is the source of truth; no hand-maintained parallel Markdown copies.
 - Reproducible CI build — anyone with repo access can rebuild without bespoke local state.
 - Push-to-publish: merging to =master= updates the live site within minutes.
-- Sustainable defaults: RSS, permalinks stable across rebuilds, simple theming hooks.
+- RSS/Atom feed for the blog stream.
 
-** Non-goals (v1)
-- Comments, analytics, search.
+** Deferred (revisit when needed)
+- Comments, analytics, on-site search.
 - Multi-author workflows.
-- Custom domain / HTTPS-with-CNAME (Pages default URL is fine to start).
-- Tag taxonomies beyond a flat list.
+- Custom domain / HTTPS-with-CNAME.
 
 * Plan
 
-** TODO [#A] Decide toolchain (ox-publish vs ox-hugo vs org-static-blog)
+** DONE [#A] Decide toolchain (ox-publish vs ox-hugo vs org-static-blog)
+CLOSED: [2026-05-09 Sat 23:35]
 :PROPERTIES:
 :CUSTOM_ID: 8a9f7d2c-1b3e-4a5d-9c6f-2e7d1c4b8a90
 :CREATED: [2026-05-09 Sat 22:51]
 :END:
 :LOGBOOK:
+- State "DONE"       from "TODO"       [2026-05-09 Sat 23:35]
 - Created [2026-05-09 Sat 22:51]
 :END:
 Acceptance criteria:
-- One toolchain selected and recorded under §Summary > Decisions with rationale.
-- §Open questions OQ1 transitions to =DECIDED=.
-- Subsequent plan tasks (theme, CI, post template) are concrete enough to execute.
-
-** TODO [#A] Repository layout and authoring conventions
+- One toolchain selected and recorded under §Summary > Decisions with rationale. *Hugo + ox-hugo + Blowfish* selected.
+- §Open questions OQ1 transitions to =DECIDED=. Done; OQ2 also closed by adopting the modern Pages flow.
+- Subsequent plan tasks (theme, CI, post template) are concrete enough to execute. Done; tasks 2–5 below have all landed.
+** DONE [#A] Repository layout and authoring conventions
+CLOSED: [2026-05-09 Sat 23:35]
 :PROPERTIES:
 :CUSTOM_ID: 4c1e8b5a-7d92-4f3c-8e1a-6b9d2a7f4c33
 :CREATED: [2026-05-09 Sat 22:51]
 :END:
 :LOGBOOK:
+- State "DONE"       from "TODO"       [2026-05-09 Sat 23:35]
 - Created [2026-05-09 Sat 22:51]
 :END:
 Acceptance criteria:
-- Source directory for posts exists (e.g. =posts/= or =content/posts/=) with one example =.org= file.
-- Naming convention documented in =README.org= (slug, date prefix, required front-matter keywords).
-- =.gitignore= excludes the build output directory.
-
-** TODO [#A] Local build script
+- Source directory for posts exists (e.g. =posts/= or =content/posts/=) with one example =.org= file. Done: =content-org/all-posts.org= with subtree-per-post layout; =content-org/single-pages/= for static pages.
+- Naming convention documented in =README.org= (slug, date prefix, required front-matter keywords). Done.
+- =.gitignore= excludes the build output directory. Done: =public/=, =resources/=, =content/= (regenerated), =.hugo_build.lock=, =.elpa/=.
+** DONE [#A] Local build script
+CLOSED: [2026-05-09 Sat 23:35]
 :PROPERTIES:
 :CUSTOM_ID: 6f2a9d4b-3c1e-4a8d-9b7f-5e2c8d1b4a67
 :CREATED: [2026-05-09 Sat 22:51]
 :END:
 :LOGBOOK:
+- State "DONE"       from "TODO"       [2026-05-09 Sat 23:35]
 - Created [2026-05-09 Sat 22:51]
 :END:
 Acceptance criteria:
-- One-shot command (=make build= / =./build.sh= / =nix run .#build=) renders the site into a known output dir.
-- Runs from a clean checkout without depending on the author's =~/.emacs.d=.
-- Output verified by opening =index.html= locally and clicking through to the example post.
-
-** TODO [#A] Theme / minimal styling
+- One-shot command renders the site into a known output dir. Done: =make build= (= =make export= + =make hugo=).
+- Runs from a clean checkout without depending on the author's =~/.emacs.d=. Done: =publish.el= bootstraps =ox-hugo= into project-local =./.elpa/= via =--batch --quick=.
+- Output verified by opening =index.html= locally and clicking through to the example post. *Partial:* =make export= verified locally; final =hugo= step deferred to CI (Hugo not installed on dev machine).
+** DONE [#A] Theme / minimal styling
+CLOSED: [2026-05-09 Sat 23:35]
 :PROPERTIES:
 :CUSTOM_ID: 2b8c5e1d-4a3f-4d9c-8e6b-7a1f3c9d2b48
 :CREATED: [2026-05-09 Sat 22:51]
 :END:
 :LOGBOOK:
+- State "DONE"       from "TODO"       [2026-05-09 Sat 23:35]
 - Created [2026-05-09 Sat 22:51]
 :END:
 Acceptance criteria:
-- Site has legible default typography, a header with site title, and a post list on the index.
-- Post pages render code blocks with syntax highlighting.
-- RSS/Atom feed link in =<head>= and on the index page.
-
-** TODO [#A] GitHub Actions deploy workflow
+- Legible typography, header with site title, post list on index. *Provided by Blowfish* (profile homepage layout with =showRecent = true=).
+- Post pages render code blocks with syntax highlighting. *Provided by Blowfish + Hugo Chroma*; =enableCodeCopy = true= adds copy buttons.
+- RSS/Atom feed link in =<head>= and on the index page. *Provided by Hugo* (=outputs.home = ["HTML", "RSS", "JSON"]=).
+Visual verification deferred to first CI build.
+** STARTED [#A] GitHub Actions deploy workflow
 :PROPERTIES:
 :CUSTOM_ID: 9d3a7b2c-5e1f-4b8a-9c4d-6e8f2a1b7c54
 :CREATED: [2026-05-09 Sat 22:51]
+:STARTED: [2026-05-09 Sat 23:35]
 :END:
 :LOGBOOK:
+- State "STARTED"    from "TODO"       [2026-05-09 Sat 23:35]
 - Created [2026-05-09 Sat 22:51]
 :END:
 Acceptance criteria:
-- =.github/workflows/publish.yml= builds the site on push to =master= and on manual dispatch.
-- Pinned Emacs (and Hugo if chosen) versions; cache restored across runs.
-- Built artefact deployed to GitHub Pages (either via =peaceiris/actions-gh-pages= to =gh-pages= branch or the official =actions/deploy-pages= flow).
-- A successful run results in the example post being reachable at the Pages URL.
-
+- =.github/workflows/publish.yml= builds the site on push to =master= and on manual dispatch. Done.
+- Pinned Emacs (and Hugo if chosen) versions; cache restored across runs. Done: Emacs 30.1, Hugo extended (latest — pin after first green build), =.elpa= cache keyed on =publish.el= hash.
+- Built artefact deployed to GitHub Pages via =actions/deploy-pages=. Done.
+- A successful run results in the example post being reachable at the Pages URL. *Pending* — needs the repo pushed to =cormacc.github.io= and Pages source set to "GitHub Actions". Closes when the first deploy is green.
 ** TODO [#B] First real post + README
 :PROPERTIES:
 :CUSTOM_ID: 7e1c4a9b-2d8f-4c3e-9a5b-1f6d8c2a4b91
@@ -117,19 +147,36 @@ Acceptance criteria:
 Acceptance criteria:
 - One non-placeholder post written and published.
 - =README.org= documents: how to add a post, how to build locally, how the deploy works, and the live URL.
-
 * Implementation
 
-* Open questions
-** OPEN OQ1: Which org → HTML toolchain?
-Trade-offs to weigh:
-- =ox-publish= (built-in): zero extra deps, full control over HTML; manual list-page / RSS plumbing.
-- Hugo + =ox-hugo=: mature theming, fast builds, RSS for free; adds Hugo + an =org → md= conversion step that loses some org features.
-- =org-static-blog=: purpose-built, single-file Emacs package; small ecosystem, fewer themes.
-Pick whichever optimises for *least bespoke code to maintain* given the v1 non-goals.
+** Toolchain validation
+- =make export= produced 3 markdown files from 3 org sources (one subtree-export, two file-exports). Front-matter (title, date, tags, categories, author) generated correctly from =:EXPORT_*:= properties and =#+TITLE/#+DATE= keywords.
+- ox-hugo's =org-hugo-export-wim-to-md= correctly auto-detects subtree-mode vs file-mode per file, so a single =publish.el= loop handles both layouts.
+- Code-block fidelity confirmed: =#+BEGIN_SRC python= → fenced =```python= block (Hugo Chroma will highlight); =#+RESULTS:= literal block → =```text= block.
+- =org-export-use-babel nil= turned out to be load-bearing for results-block round-trip; documented in §Gotchas.
 
-** OPEN OQ2: Deploy via =gh-pages= branch action or =actions/deploy-pages=?
-Branch-action route is simpler to debug; native Pages action gives better provenance and avoids a long-lived build branch. Decide alongside OQ1 since some toolchains push opinions here.
+** Decisions during scaffolding (beyond §Summary)
+- Hugo modules vs git submodule for the theme: chose submodule to avoid requiring Go in the toolchain. Bump procedure documented in =README.org=.
+- Page bundles vs flat posts: started with flat (=posts/<slug>.md=). Switching individual posts to page-bundles is a one-property change (=:EXPORT_HUGO_BUNDLE:=) when a post first needs co-located resources.
+- =baseURL= in =hugo.toml= is set to =https://cormacc.github.io/= for local builds, but CI overrides via =hugo --baseURL ${{ steps.pages.outputs.base_url }}/=. Belt-and-braces in case the user-vs-project nature of the repo ever changes.
+
+* Open questions
+** DECIDED OQ1: Which org → HTML toolchain?
+:PROPERTIES:
+:DECIDED: [2026-05-09 Sat 23:35]
+:END:
+Decision: *Hugo + ox-hugo* with the *Blowfish* theme. The clean-modern-themes requirement was the swing factor — only candidate that delivers a real theme ecosystem off-the-shelf without DIY CSS work. ox-hugo's md-intermediate is acceptable for a programming-topics blog (code blocks and =#+RESULTS:= round-trip cleanly).
+
+Original trade-off summary preserved here for posterity:
+- =ox-publish= (built-in): full org/Babel fidelity, smallest CI footprint; theming = DIY CSS or dated =org-html-themes= setupfiles. Doesn't meet the modern-theme requirement without writing a theme.
+- Hugo + =ox-hugo=: hundreds of modern themes, pages+posts is a first-class concept (Hugo "sections"), free RSS/sitemap/taxonomies; Babel src blocks export as fenced code with Chroma highlighting. Cost: =org → md → html= indirection, two upstreams, minor lossiness on edge org features.
+- =org-static-blog=: simplest, full org/Babel fidelity, blog-shaped out of the box; but blog-only and DIY CSS — fails the mixed-site and modern-theme requirements together.
+
+** DECIDED OQ2: Deploy via =gh-pages= branch action or =actions/deploy-pages=?
+:PROPERTIES:
+:DECIDED: [2026-05-09 Sat 23:35]
+:END:
+Decision: =actions/deploy-pages= (the modern official Pages flow). Better provenance, no long-lived build branch, environment URL surfaced in the GitHub UI. Workflow uses =actions/configure-pages= + =actions/upload-pages-artifact= + =actions/deploy-pages=.
 
 ** OPEN OQ3: Do we want a Nix flake for the build environment?
-Optional. Pro: identical local + CI environment. Con: extra moving piece for a v1 blog. Defer unless local repro becomes painful.
+Optional. Pro: identical local + CI environment. Con: extra moving piece for a v1 blog. Defer unless local repro becomes painful (e.g. CI version drift starts biting).

@@ -1,1 +1,13 @@
+# Org-tasks per-checkout state
 TASKS.local.org
+
+# Hugo build outputs
+/public/
+/resources/
+.hugo_build.lock
+
+# ox-hugo regenerates content/ on every build
+/content/
+
+# Project-local Emacs package store used by publish.el
+/.elpa/

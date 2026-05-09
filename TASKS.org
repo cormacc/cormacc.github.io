@@ -3,12 +3,15 @@
 #+DEFAULT_PLAN_DIR: [[file:./design/log]]
 
 * Improvements
-** TODO [#A] Scaffold infrastructure for org-mode blog publication to GitHub Pages
+** STARTED [#A] Scaffold infrastructure for org-mode blog publication to GitHub Pages
 :PROPERTIES:
 :CUSTOM_ID: dbd86c6a-bdc8-4c5f-8c72-068739afdf4d
 :CREATED: [2026-05-09 Sat 22:50]
+:STARTED: [2026-05-09 Sat 23:35]
+:HANDOFF: Local scaffold complete. Next: create GitHub repo `cormacc.github.io`, push, set Pages → Source: GitHub Actions, watch first workflow run.
 :END:
 :LOGBOOK:
+- State "STARTED"    from "TODO"       [2026-05-09 Sat 23:35]
 - Created [2026-05-09 Sat 22:50]
 :END:
 #+IMPORT: [[file:design/log/2026-05-09-org-blog-github-pages.org]]
