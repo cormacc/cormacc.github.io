@@ -29,6 +29,8 @@ Stand up a minimum-viable blog whose canonical sources are =.org= files in this 
 - =.gitignore= updated for =public/=, =resources/=, =content/= (regenerated), =.elpa/=, =.hugo_build.lock=.
 
 ** Gotchas
+- =[[file:other.org][text]]= links *between* org sources in =content-org/= become Hugo =relref= shortcodes pointing at the source filename, which doesn't exist as a Hugo page — build fails with =REF_NOT_FOUND=. Use plain monospace prose for cross-source references; only use org links for *target Hugo pages* (e.g. =[[/posts/some-slug/]]=) or external URLs.
+- Hugo version must be ≤ the max declared by =themes/blowfish/module.toml= (currently 0.160.1). The runner default (=latest=) was 0.161.1 and emitted a module-incompatibility warning. CI is now pinned to 0.160.1; bump alongside the theme submodule.
 - =content/= is *generated* (gitignored). Editing files there is wasted work — they get clobbered on every =make export=.
 - Blowfish requires *Hugo extended*. Plain =hugo= silently builds without SCSS compilation. =brew install hugo= on macOS gives extended by default; CI uses =extended: true= explicitly.
 - =:exports both :results output= source blocks need =org-export-use-babel nil= for the existing =#+RESULTS:= block to flow through unchanged. With the default (=t=), ox-hugo re-evaluates the block during export — in CI without a Python interpreter that produces no output, dropping the result entirely.

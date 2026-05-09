@@ -21,7 +21,7 @@ This file holds the blog post stream. Each =**= subtree below becomes a Hugo pos
 :END:
 This is the first post on this blog, scaffolded automatically when the publishing pipeline was first set up.
 
-The source lives in [[file:all-posts.org][=content-org/all-posts.org=]] as an org subtree. On build, =ox-hugo= turns it into Markdown under =content/posts/hello-world/index.md= and Hugo renders it with the Blowfish theme.
+The source lives in =content-org/all-posts.org= as an org subtree. On build, =ox-hugo= turns it into Markdown under =content/posts/hello-world.md= and Hugo renders it with the Blowfish theme.
 
 *** Code blocks via org-babel
 Source blocks are first-class. Here's a Python snippet with both source and result exported:

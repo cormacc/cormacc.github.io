@@ -30,9 +30,12 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Set up Hugo
+        # Pinned to the max version supported by themes/blowfish v2.102.0
+        # (declared in themes/blowfish/module.toml). Bump alongside the
+        # theme submodule.
         uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: 'latest'
+          hugo-version: '0.160.1'
           extended: true
 
       - name: Set up Emacs
